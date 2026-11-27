@@ -9,9 +9,11 @@ import { MetricTile, MetricGroup } from "@/components/ui/metric-tile";
 import { Money } from "@/components/ui/money";
 import { BarList } from "@/components/bar-list";
 import { formatMoney, moneySum, toNumber } from "@/lib/money/money";
-import { formatDate } from "@/lib/dates/dates";
+import { formatDate, toDateInputValue } from "@/lib/dates/dates";
+import { hasPermission } from "@/lib/permissions/permissions";
 import { startOfMonth, startOfYear } from "date-fns";
 import { ExpenseDialog } from "./expense-dialog";
+import { ExpenseRowActions } from "./expense-row-actions";
 import { Receipt } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -57,6 +59,7 @@ export default async function ExpensesPage({
     }),
   ]);
 
+  const canWrite = hasPermission(ctx.role, "expenses:write");
   const now = new Date();
   const monthTotal = moneySum(expenses.filter((e) => e.date >= startOfMonth(now) && !e.isPersonal).map((e) => e.amount));
   const ytdTotal = moneySum(expenses.filter((e) => e.date >= startOfYear(now) && !e.isPersonal).map((e) => e.amount));
@@ -136,6 +139,7 @@ export default async function ExpensesPage({
                   <TableHead>Vendor</TableHead>
                   <TableHead>Assigned to</TableHead>
                   <TableHead className="text-right">Amount</TableHead>
+                  {canWrite ? <TableHead className="w-12"><span className="sr-only">Actions</span></TableHead> : null}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -158,6 +162,32 @@ export default async function ExpensesPage({
                       {e.client?.companyName ?? ""}{e.project ? ` · ${e.project.name}` : ""}
                     </TableCell>
                     <TableCell className="text-right"><Money value={e.amount} currency={org.currency} /></TableCell>
+                    {canWrite ? (
+                      <TableCell className="w-12 text-right">
+                        <ExpenseRowActions
+                          organizationSlug={organizationSlug}
+                          categories={categories}
+                          clients={clients}
+                          projects={projects}
+                          clientName={e.client?.companyName ?? null}
+                          projectName={e.project?.name ?? null}
+                          expense={{
+                            id: e.id,
+                            description: e.description,
+                            amount: toNumber(e.amount),
+                            date: toDateInputValue(e.date),
+                            categoryId: e.categoryId,
+                            paymentMethod: e.paymentMethod,
+                            vendorName: e.vendor?.name ?? null,
+                            clientId: e.clientId,
+                            projectId: e.projectId,
+                            taxDeductible: e.taxDeductible,
+                            isPersonal: e.isPersonal,
+                            notes: e.notes,
+                          }}
+                        />
+                      </TableCell>
+                    ) : null}
                   </TableRow>
                 ))}
               </TableBody>

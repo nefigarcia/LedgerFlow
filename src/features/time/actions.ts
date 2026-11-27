@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db/prisma";
 import { requireOrgAccess } from "@/lib/auth/session";
 import { fail, fromZodError, ok, type ActionResult } from "@/lib/validation/result";
+import { formBoolean } from "@/lib/validation/form";
 import { recordActivity } from "@/lib/audit/audit";
 
 const timeEntrySchema = z.object({
@@ -12,7 +13,7 @@ const timeEntrySchema = z.object({
   date: z.string().min(1),
   description: z.string().max(1000).optional().nullable(),
   hours: z.coerce.number().positive().max(24),
-  billable: z.coerce.boolean().default(true),
+  billable: formBoolean,
   hourlyRate: z.coerce.number().min(0).optional().nullable(),
 });
 
